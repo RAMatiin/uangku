@@ -1,0 +1,449 @@
+import DateTimePicker, { type DateTimePickerEvent } from '@react-native-community/datetimepicker';
+import { useState } from 'react';
+import { Alert, Platform, Pressable, ScrollView, StyleSheet, View } from 'react-native';
+
+import { AmountInput } from '@/components/amount-input';
+import { Button } from '@/components/button';
+import { CategoryBadge } from '@/components/category-badge';
+import { Icon } from '@/components/icon';
+import { InlineMessage } from '@/components/inline-message';
+import { Input } from '@/components/input';
+import { Screen } from '@/components/screen';
+import { ScreenHeader } from '@/components/screen-header';
+import { Skeleton } from '@/components/skeleton';
+import { Text } from '@/components/text';
+import { useToast } from '@/components/toast';
+import { useCategories } from '@/hooks/queries';
+import { useDeleteTransaction, useSaveTransaction } from '@/hooks/mutations';
+import { fullDateLabel, parseISODate, toISODate, todayISO } from '@/lib/dates';
+import { getErrorMessage } from '@/lib/errors';
+import { colors, radius, withAlpha } from '@/theme';
+import type { Transaction, TransactionType } from '@/types';
+
+interface TransactionFormProps {
+  walletId: string;
+  transaction?: Transaction;
+  onDone: () => void;
+}
+
+function yesterdayISO() {
+  const date = new Date();
+  date.setDate(date.getDate() - 1);
+  return toISODate(date);
+}
+
+export function TransactionForm({ walletId, transaction, onDone }: TransactionFormProps) {
+  const toast = useToast();
+  const categoriesQuery = useCategories(walletId);
+  const saveMutation = useSaveTransaction();
+  const deleteMutation = useDeleteTransaction();
+
+  const [type, setType] = useState<TransactionType>(transaction?.type ?? 'expense');
+  const [amount, setAmount] = useState(transaction?.amount ?? 0);
+  const [categoryId, setCategoryId] = useState<string | null>(transaction?.category_id ?? null);
+  const [note, setNote] = useState(transaction?.note ?? '');
+  const [occurredOn, setOccurredOn] = useState(transaction?.occurred_on ?? todayISO());
+  const [datePickerOpen, setDatePickerOpen] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+
+  const categories = (categoriesQuery.data ?? []).filter((category) => category.type === type);
+
+  const changeType = (nextType: TransactionType) => {
+    if (nextType === type) return;
+    setType(nextType);
+    setCategoryId(null);
+  };
+
+  const handleDateChange = (event: DateTimePickerEvent, date?: Date) => {
+    if (Platform.OS === 'android') setDatePickerOpen(false);
+    if (event.type === 'set' && date) setOccurredOn(toISODate(date));
+  };
+
+  const handleSave = async () => {
+    if (saveMutation.isPending) return;
+    setError(null);
+
+    if (amount <= 0) {
+      setError('Nominal harus lebih dari 0.');
+      return;
+    }
+    if (!occurredOn) {
+      setError('Pilih tanggal transaksi.');
+      return;
+    }
+
+    try {
+      await saveMutation.mutateAsync({
+        id: transaction?.id,
+        walletId,
+        type,
+        amount,
+        categoryId,
+        note,
+        occurredOn,
+      });
+      toast.show(transaction ? 'Transaksi diperbarui.' : 'Transaksi tersimpan.', 'success');
+      onDone();
+    } catch (saveError) {
+      setError(getErrorMessage(saveError));
+    }
+  };
+
+  const confirmDelete = () => {
+    if (!transaction) return;
+    Alert.alert('Hapus transaksi?', 'Tindakan ini tidak bisa dibatalkan.', [
+      { text: 'Batal', style: 'cancel' },
+      {
+        text: 'Hapus',
+        style: 'destructive',
+        onPress: () => {
+          void (async () => {
+            try {
+              await deleteMutation.mutateAsync({ id: transaction.id, walletId });
+              toast.show('Transaksi dihapus.', 'info');
+              onDone();
+            } catch (deleteError) {
+              setError(getErrorMessage(deleteError));
+            }
+          })();
+        },
+      },
+    ]);
+  };
+
+  return (
+    <Screen
+      scroll
+      padded
+      keyboardAvoiding
+      header={
+        <ScreenHeader
+          title={transaction ? 'Edit transaksi' : 'Transaksi baru'}
+          subtitle={transaction ? 'Perbarui detail catatan' : 'Catat pemasukan atau pengeluaran'}
+          showBack
+          backIcon="close"
+        />
+      }
+      contentContainerStyle={styles.content}>
+      <View style={styles.typeToggle}>
+        <Pressable
+          accessibilityRole="button"
+          accessibilityState={{ selected: type === 'expense' }}
+          onPress={() => changeType('expense')}
+          style={[
+            styles.typeButton,
+            type === 'expense' && {
+              backgroundColor: colors.expenseSoft,
+              borderColor: withAlpha(colors.expense, 0.4),
+            },
+          ]}>
+          <View
+            style={[
+              styles.typeIcon,
+              { backgroundColor: type === 'expense' ? colors.white : colors.expenseSoft },
+            ]}>
+            <Icon name="arrow-up" size={17} color={colors.expense} />
+          </View>
+          <Text variant="bodySemibold" color={type === 'expense' ? colors.expense : colors.muted}>
+            Pengeluaran
+          </Text>
+        </Pressable>
+        <Pressable
+          accessibilityRole="button"
+          accessibilityState={{ selected: type === 'income' }}
+          onPress={() => changeType('income')}
+          style={[
+            styles.typeButton,
+            type === 'income' && {
+              backgroundColor: colors.incomeSoft,
+              borderColor: withAlpha(colors.income, 0.4),
+            },
+          ]}>
+          <View
+            style={[
+              styles.typeIcon,
+              { backgroundColor: type === 'income' ? colors.white : colors.incomeSoft },
+            ]}>
+            <Icon name="arrow-down" size={17} color={colors.income} />
+          </View>
+          <Text variant="bodySemibold" color={type === 'income' ? colors.income : colors.muted}>
+            Pemasukan
+          </Text>
+        </Pressable>
+      </View>
+
+      <View style={styles.field}>
+        <Text variant="label" color={colors.inkSoft} style={styles.label}>
+          Nominal
+        </Text>
+        <AmountInput value={amount} onChange={setAmount} autoFocus={!transaction} />
+      </View>
+
+      <View style={styles.field}>
+        <View style={styles.labelRow}>
+          <Text variant="label" color={colors.inkSoft}>
+            Kategori
+          </Text>
+          <Text variant="caption" color={colors.muted}>
+            Opsional
+          </Text>
+        </View>
+        {categoriesQuery.isLoading ? (
+          <View style={styles.categoryLoading}>
+            <Skeleton width={78} height={82} radiusValue={14} />
+            <Skeleton width={78} height={82} radiusValue={14} />
+            <Skeleton width={78} height={82} radiusValue={14} />
+          </View>
+        ) : categories.length === 0 ? (
+          <InlineMessage
+            kind="info"
+            message="Belum ada kategori untuk tipe ini. Tambahkan kategori dari halaman Kategori."
+          />
+        ) : (
+          <ScrollView
+            horizontal
+            showsHorizontalScrollIndicator={false}
+            contentContainerStyle={styles.categoryRow}>
+            {categories.map((category) => {
+              const active = category.id === categoryId;
+              return (
+                <Pressable
+                  key={category.id}
+                  accessibilityRole="button"
+                  accessibilityState={{ selected: active }}
+                  onPress={() => setCategoryId(active ? null : category.id)}
+                  style={[
+                    styles.categoryItem,
+                    active && {
+                      borderColor: category.color,
+                      backgroundColor: withAlpha(category.color, 0.08),
+                    },
+                  ]}>
+                  <CategoryBadge icon={category.icon} color={category.color} size={38} />
+                  <Text
+                    variant="caption"
+                    color={active ? colors.ink : colors.inkSoft}
+                    numberOfLines={1}
+                    style={styles.categoryLabel}>
+                    {category.name}
+                  </Text>
+                </Pressable>
+              );
+            })}
+          </ScrollView>
+        )}
+      </View>
+
+      <View style={styles.field}>
+        <Text variant="label" color={colors.inkSoft} style={styles.label}>
+          Tanggal
+        </Text>
+        <View style={styles.dateChips}>
+          <Pressable
+            accessibilityRole="button"
+            onPress={() => setOccurredOn(todayISO())}
+            style={[styles.dateChip, occurredOn === todayISO() && styles.dateChipActive]}>
+            <Text
+              variant="captionMedium"
+              color={occurredOn === todayISO() ? colors.white : colors.inkSoft}>
+              Hari ini
+            </Text>
+          </Pressable>
+          <Pressable
+            accessibilityRole="button"
+            onPress={() => setOccurredOn(yesterdayISO())}
+            style={[styles.dateChip, occurredOn === yesterdayISO() && styles.dateChipActive]}>
+            <Text
+              variant="captionMedium"
+              color={occurredOn === yesterdayISO() ? colors.white : colors.inkSoft}>
+              Kemarin
+            </Text>
+          </Pressable>
+          <Pressable
+            accessibilityRole="button"
+            onPress={() => setDatePickerOpen((value) => !value)}
+            style={[styles.dateChip, styles.dateChipWide]}>
+            <Icon name="calendar-outline" size={14} color={colors.primaryDark} />
+            <Text variant="captionMedium" color={colors.primaryDark}>
+              {fullDateLabel(occurredOn)}
+            </Text>
+          </Pressable>
+        </View>
+        {datePickerOpen ? (
+          <View style={styles.datePicker}>
+            <DateTimePicker
+              value={parseISODate(occurredOn)}
+              mode="date"
+              display={Platform.OS === 'ios' ? 'spinner' : 'default'}
+              maximumDate={new Date()}
+              onChange={handleDateChange}
+            />
+            {Platform.OS === 'ios' ? (
+              <Button
+                label="Selesai"
+                size="sm"
+                variant="soft"
+                fullWidth={false}
+                onPress={() => setDatePickerOpen(false)}
+                style={styles.dateDone}
+              />
+            ) : null}
+          </View>
+        ) : null}
+      </View>
+
+      <View style={styles.field}>
+        <Text variant="label" color={colors.inkSoft} style={styles.label}>
+          Catatan
+        </Text>
+        <Input
+          value={note}
+          onChangeText={setNote}
+          placeholder="Contoh: makan siang bersama tim"
+          multiline
+          maxLength={200}
+          style={styles.noteInput}
+          containerStyle={styles.noteContainer}
+        />
+      </View>
+
+      {error ? <InlineMessage kind="error" message={error} /> : null}
+
+      <Button
+        label={transaction ? 'Simpan perubahan' : 'Simpan transaksi'}
+        icon="checkmark"
+        loading={saveMutation.isPending}
+        onPress={() => void handleSave()}
+        style={styles.submit}
+      />
+
+      {transaction ? (
+        <Button
+          label="Hapus transaksi"
+          variant="ghost"
+          icon="trash-outline"
+          loading={deleteMutation.isPending}
+          onPress={confirmDelete}
+          textStyle={{ color: colors.danger }}
+          style={styles.delete}
+        />
+      ) : null}
+    </Screen>
+  );
+}
+
+const styles = StyleSheet.create({
+  content: {
+    paddingTop: 4,
+  },
+  typeToggle: {
+    flexDirection: 'row',
+    gap: 10,
+    marginBottom: 20,
+  },
+  typeButton: {
+    flex: 1,
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: 8,
+    minHeight: 52,
+    borderRadius: radius.md,
+    borderWidth: 1,
+    borderColor: colors.line,
+    backgroundColor: colors.surface,
+  },
+  typeIcon: {
+    width: 28,
+    height: 28,
+    borderRadius: radius.pill,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  field: {
+    marginBottom: 20,
+  },
+  label: {
+    marginBottom: 7,
+  },
+  labelRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    marginBottom: 7,
+  },
+  categoryLoading: {
+    flexDirection: 'row',
+    gap: 8,
+  },
+  categoryRow: {
+    gap: 8,
+    paddingRight: 4,
+  },
+  categoryItem: {
+    width: 82,
+    alignItems: 'center',
+    gap: 5,
+    paddingVertical: 10,
+    paddingHorizontal: 4,
+    borderRadius: radius.md,
+    borderWidth: 1,
+    borderColor: colors.line,
+    backgroundColor: colors.surface,
+  },
+  categoryLabel: {
+    fontSize: 10.5,
+    textAlign: 'center',
+  },
+  dateChips: {
+    flexDirection: 'row',
+    flexWrap: 'wrap',
+    gap: 8,
+  },
+  dateChip: {
+    minHeight: 36,
+    paddingHorizontal: 13,
+    borderRadius: radius.pill,
+    borderWidth: 1,
+    borderColor: colors.line,
+    backgroundColor: colors.surface,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  dateChipActive: {
+    backgroundColor: colors.hero1,
+    borderColor: colors.hero1,
+  },
+  dateChipWide: {
+    flexDirection: 'row',
+    gap: 6,
+    borderColor: withAlpha(colors.primary, 0.25),
+    backgroundColor: colors.primarySoft,
+  },
+  datePicker: {
+    marginTop: 10,
+    backgroundColor: colors.surface,
+    borderRadius: radius.md,
+    borderWidth: 1,
+    borderColor: colors.line,
+    padding: 8,
+    alignItems: 'center',
+  },
+  dateDone: {
+    marginTop: 4,
+  },
+  noteContainer: {
+    marginTop: 0,
+  },
+  noteInput: {
+    minHeight: 84,
+    textAlignVertical: 'top',
+    paddingTop: 12,
+  },
+  submit: {
+    marginTop: 4,
+  },
+  delete: {
+    marginTop: 8,
+  },
+});
