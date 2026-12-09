@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { Platform, Pressable, ScrollView, StyleSheet, View } from 'react-native';
+import { Platform, Pressable, ScrollView, StyleSheet, useWindowDimensions, View } from 'react-native';
 
 import { AmountInput } from '@/components/amount-input';
 import { Button } from '@/components/button';
@@ -37,6 +37,8 @@ function yesterdayISO() {
 
 export function TransactionForm({ walletId, transaction, onDone }: TransactionFormProps) {
   const toast = useToast();
+  const { width } = useWindowDimensions();
+  const compact = width < 360;
   const { user } = useAuth();
   const categoriesQuery = useCategories(walletId);
   const saveMutation = useSaveTransaction();
@@ -130,7 +132,7 @@ export function TransactionForm({ walletId, transaction, onDone }: TransactionFo
           backIcon="close"
         />
       }
-      contentContainerStyle={styles.content}>
+      contentContainerStyle={[styles.content, compact && styles.compactContent]}>
       {creator ? (
         <View style={styles.creator}>
           <Icon name="person-circle-outline" size={15} color={colors.muted} />
@@ -149,6 +151,7 @@ export function TransactionForm({ walletId, transaction, onDone }: TransactionFo
           onPress={() => changeType('expense')}
           style={[
             styles.typeButton,
+            compact && styles.typeButtonCompact,
             type === 'expense' && {
               backgroundColor: colors.expenseSoft,
               borderColor: withAlpha(colors.expense, 0.4),
@@ -161,7 +164,10 @@ export function TransactionForm({ walletId, transaction, onDone }: TransactionFo
             ]}>
             <Icon name="arrow-up" size={17} color={colors.expense} />
           </View>
-          <Text variant="bodySemibold" color={type === 'expense' ? colors.expense : colors.muted}>
+          <Text
+            variant="bodySemibold"
+            numberOfLines={1}
+            color={type === 'expense' ? colors.expense : colors.muted}>
             Pengeluaran
           </Text>
         </Pressable>
@@ -171,6 +177,7 @@ export function TransactionForm({ walletId, transaction, onDone }: TransactionFo
           onPress={() => changeType('income')}
           style={[
             styles.typeButton,
+            compact && styles.typeButtonCompact,
             type === 'income' && {
               backgroundColor: colors.incomeSoft,
               borderColor: withAlpha(colors.income, 0.4),
@@ -183,20 +190,23 @@ export function TransactionForm({ walletId, transaction, onDone }: TransactionFo
             ]}>
             <Icon name="arrow-down" size={17} color={colors.income} />
           </View>
-          <Text variant="bodySemibold" color={type === 'income' ? colors.income : colors.muted}>
+          <Text
+            variant="bodySemibold"
+            numberOfLines={1}
+            color={type === 'income' ? colors.income : colors.muted}>
             Pemasukan
           </Text>
         </Pressable>
       </View>
 
-      <View style={styles.field}>
+      <View style={[styles.field, compact && styles.compactField]}>
         <Text variant="label" color={colors.inkSoft} style={styles.label}>
           Nominal
         </Text>
         <AmountInput value={amount} onChange={setAmount} autoFocus={!transaction} />
       </View>
 
-      <View style={styles.field}>
+      <View style={[styles.field, compact && styles.compactField]}>
         <View style={styles.labelRow}>
           <Text variant="label" color={colors.inkSoft}>
             Kategori
@@ -207,9 +217,9 @@ export function TransactionForm({ walletId, transaction, onDone }: TransactionFo
         </View>
         {categoriesQuery.isLoading ? (
           <View style={styles.categoryLoading}>
-            <Skeleton width={78} height={82} radiusValue={14} />
-            <Skeleton width={78} height={82} radiusValue={14} />
-            <Skeleton width={78} height={82} radiusValue={14} />
+            <Skeleton width={compact ? 72 : 78} height={82} radiusValue={14} />
+            <Skeleton width={compact ? 72 : 78} height={82} radiusValue={14} />
+            <Skeleton width={compact ? 72 : 78} height={82} radiusValue={14} />
           </View>
         ) : categories.length === 0 ? (
           <InlineMessage
@@ -231,6 +241,7 @@ export function TransactionForm({ walletId, transaction, onDone }: TransactionFo
                   onPress={() => setCategoryId(active ? null : category.id)}
                   style={[
                     styles.categoryItem,
+                    compact && styles.categoryItemCompact,
                     active && {
                       borderColor: category.color,
                       backgroundColor: withAlpha(category.color, 0.08),
@@ -251,7 +262,7 @@ export function TransactionForm({ walletId, transaction, onDone }: TransactionFo
         )}
       </View>
 
-      <View style={styles.field}>
+      <View style={[styles.field, compact && styles.compactField]}>
         <Text variant="label" color={colors.inkSoft} style={styles.label}>
           Tanggal
         </Text>
@@ -311,7 +322,7 @@ export function TransactionForm({ walletId, transaction, onDone }: TransactionFo
         ) : null}
       </View>
 
-      <View style={styles.field}>
+      <View style={[styles.field, compact && styles.compactField]}>
         <Text variant="label" color={colors.inkSoft} style={styles.label}>
           Catatan
         </Text>
@@ -333,7 +344,7 @@ export function TransactionForm({ walletId, transaction, onDone }: TransactionFo
         icon="checkmark"
         loading={saveMutation.isPending}
         onPress={() => void handleSave()}
-        style={styles.submit}
+        style={[styles.submit, compact && styles.submitCompact]}
       />
 
       {transaction ? (
@@ -354,6 +365,9 @@ export function TransactionForm({ walletId, transaction, onDone }: TransactionFo
 const styles = StyleSheet.create({
   content: {
     paddingTop: 4,
+  },
+  compactContent: {
+    paddingTop: 0,
   },
   creator: {
     flexDirection: 'row',
@@ -378,6 +392,10 @@ const styles = StyleSheet.create({
     borderColor: colors.line,
     backgroundColor: colors.surface,
   },
+  typeButtonCompact: {
+    gap: 5,
+    paddingHorizontal: 6,
+  },
   typeIcon: {
     width: 28,
     height: 28,
@@ -387,6 +405,9 @@ const styles = StyleSheet.create({
   },
   field: {
     marginBottom: 20,
+  },
+  compactField: {
+    marginBottom: 16,
   },
   label: {
     marginBottom: 7,
@@ -416,6 +437,9 @@ const styles = StyleSheet.create({
     borderColor: colors.line,
     backgroundColor: colors.surface,
   },
+  categoryItemCompact: {
+    width: 72,
+  },
   categoryLabel: {
     fontSize: 10.5,
     textAlign: 'center',
@@ -426,7 +450,7 @@ const styles = StyleSheet.create({
     gap: 8,
   },
   dateChip: {
-    minHeight: 36,
+    minHeight: 44,
     paddingHorizontal: 13,
     borderRadius: radius.pill,
     borderWidth: 1,
@@ -467,6 +491,9 @@ const styles = StyleSheet.create({
   },
   submit: {
     marginTop: 4,
+  },
+  submitCompact: {
+    minHeight: 52,
   },
   delete: {
     marginTop: 8,
