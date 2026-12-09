@@ -37,6 +37,8 @@ export function AmountInput({
           selectionColor={colors.primary}
           autoFocus={autoFocus}
           maxLength={17}
+          adjustsFontSizeToFit
+          minimumFontScale={0.72}
           style={styles.input}
         />
       </View>
