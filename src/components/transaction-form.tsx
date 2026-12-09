@@ -15,9 +15,11 @@ import { Text } from '@/components/text';
 import { useToast } from '@/components/toast';
 import { useCategories } from '@/hooks/queries';
 import { useDeleteTransaction, useSaveTransaction } from '@/hooks/mutations';
+import { authorDisplayName } from '@/lib/author';
 import { fullDateLabel, parseISODate, toISODate, todayISO } from '@/lib/dates';
 import { confirmAction } from '@/lib/dialogs';
 import { getErrorMessage } from '@/lib/errors';
+import { useAuth } from '@/providers/auth-provider';
 import { colors, radius, withAlpha } from '@/theme';
 import type { Transaction, TransactionType } from '@/types';
 
@@ -35,6 +37,7 @@ function yesterdayISO() {
 
 export function TransactionForm({ walletId, transaction, onDone }: TransactionFormProps) {
   const toast = useToast();
+  const { user } = useAuth();
   const categoriesQuery = useCategories(walletId);
   const saveMutation = useSaveTransaction();
   const deleteMutation = useDeleteTransaction();
@@ -48,6 +51,9 @@ export function TransactionForm({ walletId, transaction, onDone }: TransactionFo
   const [error, setError] = useState<string | null>(null);
 
   const categories = (categoriesQuery.data ?? []).filter((category) => category.type === type);
+  const creator = transaction
+    ? authorDisplayName(transaction.author, transaction.created_by, user?.id)
+    : null;
 
   const changeType = (nextType: TransactionType) => {
     if (nextType === type) return;
@@ -125,6 +131,17 @@ export function TransactionForm({ walletId, transaction, onDone }: TransactionFo
         />
       }
       contentContainerStyle={styles.content}>
+      {creator ? (
+        <View style={styles.creator}>
+          <Icon name="person-circle-outline" size={15} color={colors.muted} />
+          <Text variant="caption" color={colors.muted}>
+            Dicatat oleh{' '}
+            <Text variant="captionMedium" color={colors.inkSoft}>
+              {creator}
+            </Text>
+          </Text>
+        </View>
+      ) : null}
       <View style={styles.typeToggle}>
         <Pressable
           accessibilityRole="button"
@@ -337,6 +354,12 @@ export function TransactionForm({ walletId, transaction, onDone }: TransactionFo
 const styles = StyleSheet.create({
   content: {
     paddingTop: 4,
+  },
+  creator: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 6,
+    marginBottom: 14,
   },
   typeToggle: {
     flexDirection: 'row',

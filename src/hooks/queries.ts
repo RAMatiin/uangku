@@ -228,7 +228,7 @@ export function useGoal(id?: string) {
       if (!id) return null;
       const { data, error } = await supabase
         .from('savings_goals')
-        .select('*')
+        .select('*, author:profiles(full_name)')
         .eq('id', id)
         .maybeSingle();
       if (error) throw error;
@@ -262,7 +262,7 @@ export function useDebt(id?: string) {
       if (!id) return null;
       const { data, error } = await supabase
         .from('debts')
-        .select('*')
+        .select('*, author:profiles(full_name)')
         .eq('id', id)
         .maybeSingle();
       if (error) throw error;

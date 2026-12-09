@@ -17,11 +17,13 @@ import { Text } from '@/components/text';
 import { useToast } from '@/components/toast';
 import { useDeleteGoal, useGoalTransaction } from '@/hooks/mutations';
 import { useGoal } from '@/hooks/queries';
+import { authorDisplayName } from '@/lib/author';
 import { deadlineLabel } from '@/lib/dates';
 import { confirmAction } from '@/lib/dialogs';
 import { getErrorMessage } from '@/lib/errors';
 import { formatIDR, percentage } from '@/lib/format';
 import { goBackOrHome } from '@/lib/navigation';
+import { useAuth } from '@/providers/auth-provider';
 import { colors, radius, withAlpha } from '@/theme';
 
 type SheetKind = 'contribute' | 'withdraw';
@@ -34,12 +36,14 @@ export default function GoalDetailScreen() {
   const withdraw = useGoalTransaction('withdraw');
   const deleteGoal = useDeleteGoal();
   const toast = useToast();
+  const { user } = useAuth();
 
   const [sheet, setSheet] = useState<SheetKind | null>(null);
   const [amount, setAmount] = useState(0);
   const [error, setError] = useState<string | null>(null);
 
   const goal = goalQuery.data;
+  const creator = goal ? authorDisplayName(goal.author, goal.created_by, user?.id) : null;
 
   if (goalQuery.isLoading) {
     return (
@@ -213,8 +217,9 @@ export default function GoalDetailScreen() {
           <InfoRow
             label="Tenggat"
             value={goal.deadline ? deadlineLabel(goal.deadline) : 'Tanpa tenggat'}
-            last
+            last={!creator}
           />
+          {creator ? <InfoRow label="Dicatat oleh" value={creator} last /> : null}
         </Card>
         <Text variant="caption" color={colors.muted} style={styles.note}>
           Progres target dicatat terpisah dari saldo dompet. Gunakan transaksi untuk mencatat

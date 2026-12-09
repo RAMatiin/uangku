@@ -73,6 +73,7 @@ export interface SavingsGoal {
   created_by: string | null;
   created_at: string;
   updated_at: string;
+  author?: { full_name: string } | null;
 }
 
 export interface Debt {
@@ -87,6 +88,7 @@ export interface Debt {
   due_date: string | null;
   created_at: string;
   updated_at: string;
+  author?: { full_name: string } | null;
 }
 
 export interface WalletSummary {

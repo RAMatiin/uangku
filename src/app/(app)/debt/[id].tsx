@@ -17,11 +17,13 @@ import { Text } from '@/components/text';
 import { useToast } from '@/components/toast';
 import { useDeleteDebt, usePayDebt } from '@/hooks/mutations';
 import { useDebt } from '@/hooks/queries';
+import { authorDisplayName } from '@/lib/author';
 import { dueDateLabel, shortDateLabel } from '@/lib/dates';
 import { confirmAction } from '@/lib/dialogs';
 import { getErrorMessage } from '@/lib/errors';
 import { formatIDR, percentage } from '@/lib/format';
 import { goBackOrHome } from '@/lib/navigation';
+import { useAuth } from '@/providers/auth-provider';
 import { colors, radius, withAlpha } from '@/theme';
 
 export default function DebtDetailScreen() {
@@ -31,12 +33,14 @@ export default function DebtDetailScreen() {
   const payDebt = usePayDebt();
   const deleteDebt = useDeleteDebt();
   const toast = useToast();
+  const { user } = useAuth();
 
   const [payOpen, setPayOpen] = useState(false);
   const [amount, setAmount] = useState(0);
   const [error, setError] = useState<string | null>(null);
 
   const debt = debtQuery.data;
+  const creator = debt ? authorDisplayName(debt.author, debt.created_by, user?.id) : null;
 
   if (debtQuery.isLoading) {
     return (
@@ -216,8 +220,11 @@ export default function DebtDetailScreen() {
           <InfoRow
             label="Dibuat"
             value={shortDateLabel(debt.created_at.slice(0, 10))}
-            last={!debt.note}
+            last={!debt.note && !creator}
           />
+          {creator ? (
+            <InfoRow label="Dicatat oleh" value={creator} last={!debt.note} />
+          ) : null}
           {debt.note ? (
             <View style={styles.noteRow}>
               <Text variant="body" color={colors.muted}>

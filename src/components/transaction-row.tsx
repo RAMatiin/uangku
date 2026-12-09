@@ -3,7 +3,9 @@ import { Pressable, StyleSheet, View } from 'react-native';
 import { CategoryBadge } from '@/components/category-badge';
 import { Icon } from '@/components/icon';
 import { Text } from '@/components/text';
+import { authorRowLabel } from '@/lib/author';
 import { formatSignedIDR } from '@/lib/format';
+import { useAuth } from '@/providers/auth-provider';
 import { colors, radius } from '@/theme';
 import type { Transaction } from '@/types';
 
@@ -15,12 +17,13 @@ interface TransactionRowProps {
 }
 
 export function TransactionRow({ transaction, onPress, last = false }: TransactionRowProps) {
+  const { user } = useAuth();
   const isIncome = transaction.type === 'income';
   const category = transaction.category;
   const title = category?.name ?? (isIncome ? 'Pemasukan' : 'Pengeluaran');
-  const subtitle =
-    transaction.note?.trim() ||
-    (transaction.author?.full_name ? `oleh ${transaction.author.full_name}` : null);
+  const author = authorRowLabel(transaction.author, transaction.created_by, user?.id);
+  const note = transaction.note?.trim();
+  const subtitle = [author, note].filter(Boolean).join(' · ') || null;
 
   const content = (
     <View style={[styles.row, !last && styles.divider]}>
