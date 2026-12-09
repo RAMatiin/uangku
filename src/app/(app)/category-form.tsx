@@ -1,6 +1,6 @@
 import { useLocalSearchParams } from 'expo-router';
 import { useState } from 'react';
-import { ActivityIndicator, Alert, Pressable, ScrollView, StyleSheet, View } from 'react-native';
+import { ActivityIndicator, Pressable, ScrollView, StyleSheet, View } from 'react-native';
 
 import { Button } from '@/components/button';
 import { Card } from '@/components/card';
@@ -17,6 +17,7 @@ import { useToast } from '@/components/toast';
 import { CATEGORY_COLORS, CATEGORY_ICONS } from '@/constants/categories';
 import { useDeleteCategory, useSaveCategory } from '@/hooks/mutations';
 import { useCategories } from '@/hooks/queries';
+import { confirmAction } from '@/lib/dialogs';
 import { getErrorMessage } from '@/lib/errors';
 import { goBackOrHome } from '@/lib/navigation';
 import { useWallet } from '@/providers/wallet-provider';
@@ -108,28 +109,24 @@ export default function CategoryFormScreen() {
 
   const confirmDelete = () => {
     if (!category) return;
-    Alert.alert(
-      'Hapus kategori?',
-      'Transaksi dengan kategori ini akan menjadi tanpa kategori, dan anggaran untuk kategori ini ikut dihapus.',
-      [
-        { text: 'Batal', style: 'cancel' },
-        {
-          text: 'Hapus',
-          style: 'destructive',
-          onPress: () => {
-            void (async () => {
-              try {
-                await deleteCategory.mutateAsync({ id: category.id, walletId: activeWallet.id });
-                toast.show('Kategori dihapus.', 'info');
-                goBackOrHome();
-              } catch (deleteError) {
-                setError(getErrorMessage(deleteError));
-              }
-            })();
-          },
-        },
-      ]
-    );
+    confirmAction({
+      title: 'Hapus kategori?',
+      message:
+        'Transaksi dengan kategori ini akan menjadi tanpa kategori, dan anggaran untuk kategori ini ikut dihapus.',
+      confirmLabel: 'Hapus',
+      destructive: true,
+      onConfirm: () => {
+        void (async () => {
+          try {
+            await deleteCategory.mutateAsync({ id: category.id, walletId: activeWallet.id });
+            toast.show('Kategori dihapus.', 'info');
+            goBackOrHome();
+          } catch (deleteError) {
+            setError(getErrorMessage(deleteError));
+          }
+        })();
+      },
+    });
   };
 
   return (

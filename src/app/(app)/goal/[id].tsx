@@ -1,7 +1,7 @@
 import { LinearGradient } from 'expo-linear-gradient';
 import { router, useLocalSearchParams } from 'expo-router';
 import { useState } from 'react';
-import { ActivityIndicator, Alert, Pressable, StyleSheet, View } from 'react-native';
+import { ActivityIndicator, Pressable, StyleSheet, View } from 'react-native';
 
 import { AmountInput } from '@/components/amount-input';
 import { BottomSheet } from '@/components/bottom-sheet';
@@ -18,6 +18,7 @@ import { useToast } from '@/components/toast';
 import { useDeleteGoal, useGoalTransaction } from '@/hooks/mutations';
 import { useGoal } from '@/hooks/queries';
 import { deadlineLabel } from '@/lib/dates';
+import { confirmAction } from '@/lib/dialogs';
 import { getErrorMessage } from '@/lib/errors';
 import { formatIDR, percentage } from '@/lib/format';
 import { goBackOrHome } from '@/lib/navigation';
@@ -100,24 +101,23 @@ export default function GoalDetailScreen() {
   };
 
   const confirmDelete = () => {
-    Alert.alert('Hapus target?', 'Progres tabungan pada target ini akan hilang.', [
-      { text: 'Batal', style: 'cancel' },
-      {
-        text: 'Hapus',
-        style: 'destructive',
-        onPress: () => {
-          void (async () => {
-            try {
-              await deleteGoal.mutateAsync({ id: goal.id, walletId: goal.wallet_id });
-              toast.show('Target dihapus.', 'info');
-              goBackOrHome();
-            } catch (deleteError) {
-              toast.show(getErrorMessage(deleteError), 'error');
-            }
-          })();
-        },
+    confirmAction({
+      title: 'Hapus target?',
+      message: 'Progres tabungan pada target ini akan hilang.',
+      confirmLabel: 'Hapus',
+      destructive: true,
+      onConfirm: () => {
+        void (async () => {
+          try {
+            await deleteGoal.mutateAsync({ id: goal.id, walletId: goal.wallet_id });
+            toast.show('Target dihapus.', 'info');
+            goBackOrHome();
+          } catch (deleteError) {
+            toast.show(getErrorMessage(deleteError), 'error');
+          }
+        })();
       },
-    ]);
+    });
   };
 
   return (

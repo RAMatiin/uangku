@@ -30,7 +30,8 @@ src/
   theme/               # warna, font, spacing
 supabase/migrations/   # skema + RLS + RPC
 plugins/               # config plugin signing Android
-.github/workflows/     # build APK di GitHub Actions
+public/                # manifest PWA, ikon, service worker, template HTML
+.github/workflows/     # build APK & deploy web di GitHub Actions
 ```
 
 ## Setup lokal
@@ -101,6 +102,27 @@ Workflow ada di [`.github/workflows/build-apk.yml`](.github/workflows/build-apk.
 Tanpa keystore, APK tetap dibuat memakai debug signing supaya bisa langsung diuji. Untuk
 distribusi serius atau Play Store, siapkan keystore release — langkah lengkapnya ada di
 [`docs/BUILD_APK.md`](docs/BUILD_APK.md).
+
+## Akses di iPhone / browser (PWA)
+
+Pengguna iPhone tidak perlu build IPA. Aplikasi yang sama bisa dipasang sebagai PWA dari Safari:
+
+1. Buka `https://ramatiin.github.io/uangku/` di **Safari**.
+2. Ketuk **Bagikan** → **Tambah ke Layar Utama**.
+
+Deploy web berjalan otomatis lewat
+[`.github/workflows/deploy-web.yml`](.github/workflows/deploy-web.yml) setiap push ke `main`.
+Aktifkan **Settings → Pages → Source: GitHub Actions** sekali saja.
+
+Panduan lengkap (pengaturan Supabase untuk email konfirmasi, ikon, service worker, dan
+troubleshooting) ada di [`docs/WEB_PWA.md`](docs/WEB_PWA.md).
+
+Perintah web yang sering dipakai:
+
+```bash
+npm run web:export   # build produksi ke dist/
+npx expo serve       # pratinjau build produksi
+```
 
 ## Catatan keamanan
 

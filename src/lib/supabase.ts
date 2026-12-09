@@ -1,7 +1,7 @@
 import 'expo-sqlite/localStorage/install';
 
 import { createClient } from '@supabase/supabase-js';
-import { AppState } from 'react-native';
+import { AppState, Platform } from 'react-native';
 
 const supabaseUrl = process.env.EXPO_PUBLIC_SUPABASE_URL ?? '';
 const supabaseKey =
@@ -17,7 +17,8 @@ export const supabase = createClient(
       storage: globalThis.localStorage,
       autoRefreshToken: true,
       persistSession: true,
-      detectSessionInUrl: false,
+      // Email confirmation links return with tokens in the URL on web.
+      detectSessionInUrl: Platform.OS === 'web',
     },
   }
 );

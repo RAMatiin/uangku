@@ -1,4 +1,3 @@
-import DateTimePicker, { type DateTimePickerEvent } from '@react-native-community/datetimepicker';
 import { useLocalSearchParams } from 'expo-router';
 import { useState } from 'react';
 import { ActivityIndicator, Platform, Pressable, StyleSheet, View } from 'react-native';
@@ -6,6 +5,7 @@ import { ActivityIndicator, Platform, Pressable, StyleSheet, View } from 'react-
 import { AmountInput } from '@/components/amount-input';
 import { Button } from '@/components/button';
 import { Card } from '@/components/card';
+import DateTimePicker, { type DateTimePickerEvent } from '@/components/date-picker';
 import { EmptyState } from '@/components/empty-state';
 import { Icon } from '@/components/icon';
 import { InlineMessage } from '@/components/inline-message';
@@ -215,9 +215,9 @@ function DebtForm({ walletId, debt }: { walletId: string; debt: Debt | null }) {
             icon="calendar-outline"
             fullWidth={false}
             onPress={() => setDateOpen((value) => !value)}
-            style={styles.dateButton}
+            style={[styles.dateButton, Platform.OS === 'web' && styles.hidden]}
           />
-          {dateOpen ? (
+          {dateOpen || Platform.OS === 'web' ? (
             <Card style={styles.pickerCard}>
               <DateTimePicker
                 value={dueDate ? parseISODate(dueDate) : new Date()}
@@ -312,6 +312,9 @@ const styles = StyleSheet.create({
   },
   dateButton: {
     marginTop: 2,
+  },
+  hidden: {
+    display: 'none',
   },
   pickerCard: {
     marginTop: 10,

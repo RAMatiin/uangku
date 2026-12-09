@@ -11,7 +11,7 @@ import { Stack } from 'expo-router';
 import * as SplashScreen from 'expo-splash-screen';
 import { StatusBar } from 'expo-status-bar';
 import { useEffect } from 'react';
-import { StyleSheet } from 'react-native';
+import { Platform, StyleSheet, View } from 'react-native';
 import { GestureHandlerRootView } from 'react-native-gesture-handler';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 
@@ -46,25 +46,31 @@ export default function RootLayout() {
 
   if (!isSupabaseConfigured) {
     return (
-      <SafeAreaProvider>
-        <StatusBar style="dark" />
-        <SetupScreen />
-      </SafeAreaProvider>
+      <GestureHandlerRootView style={styles.root}>
+        <View style={[styles.shell, Platform.OS === 'web' && styles.webShell]}>
+          <SafeAreaProvider>
+            <StatusBar style="dark" />
+            <SetupScreen />
+          </SafeAreaProvider>
+        </View>
+      </GestureHandlerRootView>
     );
   }
 
   return (
     <GestureHandlerRootView style={styles.root}>
-      <SafeAreaProvider>
-        <QueryClientProvider client={queryClient}>
-          <AuthProvider>
-            <ToastProvider>
-              <StatusBar style="dark" />
-              <RootNavigator />
-            </ToastProvider>
-          </AuthProvider>
-        </QueryClientProvider>
-      </SafeAreaProvider>
+      <View style={[styles.shell, Platform.OS === 'web' && styles.webShell]}>
+        <SafeAreaProvider>
+          <QueryClientProvider client={queryClient}>
+            <AuthProvider>
+              <ToastProvider>
+                <StatusBar style="dark" />
+                <RootNavigator />
+              </ToastProvider>
+            </AuthProvider>
+          </QueryClientProvider>
+        </SafeAreaProvider>
+      </View>
     </GestureHandlerRootView>
   );
 }
@@ -81,10 +87,10 @@ function RootNavigator() {
         contentStyle: { backgroundColor: colors.bg },
         animation: 'fade',
       }}>
-      <Stack.Protected guard={!!session}>
+      <Stack.Protected guard={!!session} redirectTo="/welcome">
         <Stack.Screen name="(app)" />
       </Stack.Protected>
-      <Stack.Protected guard={!session}>
+      <Stack.Protected guard={!session} redirectTo="/">
         <Stack.Screen name="welcome" />
         <Stack.Screen name="login" />
         <Stack.Screen name="register" />
@@ -97,5 +103,13 @@ const styles = StyleSheet.create({
   root: {
     flex: 1,
     backgroundColor: colors.bg,
+  },
+  shell: {
+    flex: 1,
+    width: '100%',
+    alignSelf: 'center',
+  },
+  webShell: {
+    maxWidth: 560,
   },
 });

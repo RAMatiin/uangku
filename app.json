@@ -30,7 +30,20 @@
     },
     "web": {
       "output": "single",
-      "favicon": "./assets/images/favicon.png"
+      "favicon": "./assets/images/favicon.png",
+      "name": "Uangku",
+      "shortName": "Uangku",
+      "lang": "id",
+      "scope": "./",
+      "startUrl": "./",
+      "display": "standalone",
+      "orientation": "portrait",
+      "themeColor": "#0B3D2E",
+      "backgroundColor": "#0B3D2E",
+      "description": "Catat keuangan pribadi dan bersama pasangan, keluarga, atau tim kecil."
+    },
+    "experiments": {
+      "baseUrl": "/uangku"
     },
     "plugins": [
       "expo-router",

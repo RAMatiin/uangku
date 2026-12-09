@@ -1,0 +1,71 @@
+<!doctype html>
+<html lang="%LANG_ISO_CODE%">
+  <head>
+    <meta charset="utf-8" />
+    <meta httpEquiv="X-UA-Compatible" content="IE=edge" />
+    <meta
+      name="viewport"
+      content="width=device-width, initial-scale=1, maximum-scale=5, viewport-fit=cover"
+    />
+    <title>%WEB_TITLE%</title>
+    <meta
+      name="description"
+      content="Catat keuangan pribadi dan bersama pasangan, keluarga, atau tim kecil."
+    />
+    <meta name="theme-color" content="#0B3D2E" />
+    <meta name="mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-title" content="Uangku" />
+    <meta name="apple-mobile-web-app-status-bar-style" content="default" />
+    <meta name="format-detection" content="telephone=no" />
+    <link rel="manifest" href="manifest.json" />
+    <link rel="apple-touch-icon" href="icons/apple-touch-icon.png" />
+
+    <!-- The `react-native-web` recommended style reset: https://necolas.github.io/react-native-web/docs/setup/#root-element -->
+    <style id="expo-reset">
+      html,
+      body {
+        height: 100%;
+        margin: 0;
+        background-color: #f4f7f3;
+        overscroll-behavior: none;
+      }
+      body {
+        overflow: hidden;
+        -webkit-tap-highlight-color: transparent;
+        -webkit-text-size-adjust: 100%;
+      }
+      #root {
+        display: flex;
+        height: 100%;
+        flex: 1;
+      }
+      @supports (height: 100dvh) {
+        html,
+        body,
+        #root {
+          height: 100dvh;
+        }
+      }
+    </style>
+
+    <script>
+      if ('serviceWorker' in navigator) {
+        window.addEventListener('load', function () {
+          var manifest = document.querySelector('link[rel="manifest"]');
+          var base = manifest ? manifest.href : window.location.href;
+          var swUrl = new URL('sw.js', base).href;
+          var scope = new URL('./', base).pathname;
+          navigator.serviceWorker.register(swUrl, { scope: scope }).catch(function () {
+            // Offline support is optional; ignore registration failures.
+          });
+        });
+      }
+    </script>
+  </head>
+
+  <body>
+    <noscript>Uangku membutuhkan JavaScript untuk berjalan.</noscript>
+    <div id="root"></div>
+  </body>
+</html>

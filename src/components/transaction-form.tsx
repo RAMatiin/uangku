@@ -1,10 +1,10 @@
-import DateTimePicker, { type DateTimePickerEvent } from '@react-native-community/datetimepicker';
 import { useState } from 'react';
-import { Alert, Platform, Pressable, ScrollView, StyleSheet, View } from 'react-native';
+import { Platform, Pressable, ScrollView, StyleSheet, View } from 'react-native';
 
 import { AmountInput } from '@/components/amount-input';
 import { Button } from '@/components/button';
 import { CategoryBadge } from '@/components/category-badge';
+import DateTimePicker, { type DateTimePickerEvent } from '@/components/date-picker';
 import { Icon } from '@/components/icon';
 import { InlineMessage } from '@/components/inline-message';
 import { Input } from '@/components/input';
@@ -16,6 +16,7 @@ import { useToast } from '@/components/toast';
 import { useCategories } from '@/hooks/queries';
 import { useDeleteTransaction, useSaveTransaction } from '@/hooks/mutations';
 import { fullDateLabel, parseISODate, toISODate, todayISO } from '@/lib/dates';
+import { confirmAction } from '@/lib/dialogs';
 import { getErrorMessage } from '@/lib/errors';
 import { colors, radius, withAlpha } from '@/theme';
 import type { Transaction, TransactionType } from '@/types';
@@ -91,24 +92,23 @@ export function TransactionForm({ walletId, transaction, onDone }: TransactionFo
 
   const confirmDelete = () => {
     if (!transaction) return;
-    Alert.alert('Hapus transaksi?', 'Tindakan ini tidak bisa dibatalkan.', [
-      { text: 'Batal', style: 'cancel' },
-      {
-        text: 'Hapus',
-        style: 'destructive',
-        onPress: () => {
-          void (async () => {
-            try {
-              await deleteMutation.mutateAsync({ id: transaction.id, walletId });
-              toast.show('Transaksi dihapus.', 'info');
-              onDone();
-            } catch (deleteError) {
-              setError(getErrorMessage(deleteError));
-            }
-          })();
-        },
+    confirmAction({
+      title: 'Hapus transaksi?',
+      message: 'Tindakan ini tidak bisa dibatalkan.',
+      confirmLabel: 'Hapus',
+      destructive: true,
+      onConfirm: () => {
+        void (async () => {
+          try {
+            await deleteMutation.mutateAsync({ id: transaction.id, walletId });
+            toast.show('Transaksi dihapus.', 'info');
+            onDone();
+          } catch (deleteError) {
+            setError(getErrorMessage(deleteError));
+          }
+        })();
       },
-    ]);
+    });
   };
 
   return (
@@ -259,17 +259,19 @@ export function TransactionForm({ walletId, transaction, onDone }: TransactionFo
               Kemarin
             </Text>
           </Pressable>
-          <Pressable
-            accessibilityRole="button"
-            onPress={() => setDatePickerOpen((value) => !value)}
-            style={[styles.dateChip, styles.dateChipWide]}>
-            <Icon name="calendar-outline" size={14} color={colors.primaryDark} />
-            <Text variant="captionMedium" color={colors.primaryDark}>
-              {fullDateLabel(occurredOn)}
-            </Text>
-          </Pressable>
+          {Platform.OS === 'web' ? null : (
+            <Pressable
+              accessibilityRole="button"
+              onPress={() => setDatePickerOpen((value) => !value)}
+              style={[styles.dateChip, styles.dateChipWide]}>
+              <Icon name="calendar-outline" size={14} color={colors.primaryDark} />
+              <Text variant="captionMedium" color={colors.primaryDark}>
+                {fullDateLabel(occurredOn)}
+              </Text>
+            </Pressable>
+          )}
         </View>
-        {datePickerOpen ? (
+        {datePickerOpen || Platform.OS === 'web' ? (
           <View style={styles.datePicker}>
             <DateTimePicker
               value={parseISODate(occurredOn)}

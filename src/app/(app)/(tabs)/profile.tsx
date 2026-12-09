@@ -1,7 +1,7 @@
 import Constants from 'expo-constants';
 import { router } from 'expo-router';
 import { useState } from 'react';
-import { Alert, Pressable, StyleSheet, View } from 'react-native';
+import { Pressable, StyleSheet, View } from 'react-native';
 
 import { Avatar } from '@/components/avatar';
 import { Button } from '@/components/button';
@@ -11,6 +11,7 @@ import { Screen } from '@/components/screen';
 import { ScreenHeader } from '@/components/screen-header';
 import { Text } from '@/components/text';
 import { useToast } from '@/components/toast';
+import { confirmAction, showAlert } from '@/lib/dialogs';
 import { getErrorMessage } from '@/lib/errors';
 import { useAuth } from '@/providers/auth-provider';
 import { useWallet } from '@/providers/wallet-provider';
@@ -45,10 +46,13 @@ export default function ProfileScreen() {
   };
 
   const confirmSignOut = () => {
-    Alert.alert('Keluar dari Uangku?', 'Kamu bisa masuk lagi kapan saja dengan akun yang sama.', [
-      { text: 'Batal', style: 'cancel' },
-      { text: 'Keluar', style: 'destructive', onPress: () => void handleSignOut() },
-    ]);
+    confirmAction({
+      title: 'Keluar dari Uangku?',
+      message: 'Kamu bisa masuk lagi kapan saja dengan akun yang sama.',
+      confirmLabel: 'Keluar',
+      destructive: true,
+      onConfirm: () => void handleSignOut(),
+    });
   };
 
   return (
@@ -166,10 +170,10 @@ export default function ProfileScreen() {
             color={colors.purple}
             soft={colors.purpleSoft}
             onPress={() =>
-              Alert.alert(
+              showAlert(
                 'Uangku',
                 'Aplikasi pencatatan keuangan bersama untuk pasangan, keluarga, dan tim kecil. Dibuat dengan Expo dan Supabase.',
-                [{ text: 'Tutup' }]
+                'Tutup'
               )
             }
             last

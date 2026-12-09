@@ -1,7 +1,7 @@
 import * as Clipboard from 'expo-clipboard';
 import { router, useLocalSearchParams } from 'expo-router';
 import { useState } from 'react';
-import { Alert, Pressable, Share, StyleSheet, View } from 'react-native';
+import { Platform, Pressable, Share, StyleSheet, View } from 'react-native';
 
 import { Avatar } from '@/components/avatar';
 import { BottomSheet } from '@/components/bottom-sheet';
@@ -24,6 +24,7 @@ import {
 } from '@/hooks/mutations';
 import { useMembers } from '@/hooks/queries';
 import { shortDateLabel } from '@/lib/dates';
+import { confirmAction } from '@/lib/dialogs';
 import { getErrorMessage } from '@/lib/errors';
 import { goHome } from '@/lib/navigation';
 import { useAuth } from '@/providers/auth-provider';
@@ -95,103 +96,94 @@ export default function WalletDetailScreen() {
 
   const shareCode = async () => {
     if (!wallet.invite_code) return;
+    const message = `Ayo gabung ke dompet "${wallet.name}" di Uangku. Kode undangan: ${wallet.invite_code}`;
     try {
-      await Share.share({
-        message: `Ayo gabung ke dompet "${wallet.name}" di Uangku. Kode undangan: ${wallet.invite_code}`,
-      });
+      await Share.share({ message });
     } catch {
-      // Sharing can be cancelled by the user.
+      // Desktop browsers may not support the native share sheet.
+      if (Platform.OS === 'web') {
+        await Clipboard.setStringAsync(message);
+        toast.show('Pesan undangan disalin.', 'success');
+      }
     }
   };
 
   const confirmRegenerate = () => {
-    Alert.alert(
-      'Ganti kode undangan?',
-      'Kode lama tidak akan bisa dipakai lagi. Anggota yang sudah bergabung tetap aman.',
-      [
-        { text: 'Batal', style: 'cancel' },
-        {
-          text: 'Ganti kode',
-          style: 'destructive',
-          onPress: () => {
-            void (async () => {
-              try {
-                await regenerate.mutateAsync(wallet.id);
-                toast.show('Kode undangan baru dibuat.', 'success');
-              } catch (regenerateError) {
-                toast.show(getErrorMessage(regenerateError), 'error');
-              }
-            })();
-          },
-        },
-      ]
-    );
+    confirmAction({
+      title: 'Ganti kode undangan?',
+      message: 'Kode lama tidak akan bisa dipakai lagi. Anggota yang sudah bergabung tetap aman.',
+      confirmLabel: 'Ganti kode',
+      destructive: true,
+      onConfirm: () => {
+        void (async () => {
+          try {
+            await regenerate.mutateAsync(wallet.id);
+            toast.show('Kode undangan baru dibuat.', 'success');
+          } catch (regenerateError) {
+            toast.show(getErrorMessage(regenerateError), 'error');
+          }
+        })();
+      },
+    });
   };
 
   const confirmRemoveMember = (userId: string, name: string) => {
-    Alert.alert('Keluarkan anggota?', `${name} tidak akan bisa mengakses dompet ini lagi.`, [
-      { text: 'Batal', style: 'cancel' },
-      {
-        text: 'Keluarkan',
-        style: 'destructive',
-        onPress: () => {
-          void (async () => {
-            try {
-              await removeMember.mutateAsync({ walletId: wallet.id, userId });
-              toast.show('Anggota dikeluarkan.', 'info');
-            } catch (removeError) {
-              toast.show(getErrorMessage(removeError), 'error');
-            }
-          })();
-        },
+    confirmAction({
+      title: 'Keluarkan anggota?',
+      message: `${name} tidak akan bisa mengakses dompet ini lagi.`,
+      confirmLabel: 'Keluarkan',
+      destructive: true,
+      onConfirm: () => {
+        void (async () => {
+          try {
+            await removeMember.mutateAsync({ walletId: wallet.id, userId });
+            toast.show('Anggota dikeluarkan.', 'info');
+          } catch (removeError) {
+            toast.show(getErrorMessage(removeError), 'error');
+          }
+        })();
       },
-    ]);
+    });
   };
 
   const confirmLeave = () => {
-    Alert.alert('Keluar dari dompet?', 'Kamu tidak akan bisa melihat transaksi dompet ini lagi.', [
-      { text: 'Batal', style: 'cancel' },
-      {
-        text: 'Keluar',
-        style: 'destructive',
-        onPress: () => {
-          void (async () => {
-            try {
-              await leaveWallet.mutateAsync(wallet.id);
-              toast.show('Kamu keluar dari dompet.', 'info');
-              goHome();
-            } catch (leaveError) {
-              toast.show(getErrorMessage(leaveError), 'error');
-            }
-          })();
-        },
+    confirmAction({
+      title: 'Keluar dari dompet?',
+      message: 'Kamu tidak akan bisa melihat transaksi dompet ini lagi.',
+      confirmLabel: 'Keluar',
+      destructive: true,
+      onConfirm: () => {
+        void (async () => {
+          try {
+            await leaveWallet.mutateAsync(wallet.id);
+            toast.show('Kamu keluar dari dompet.', 'info');
+            goHome();
+          } catch (leaveError) {
+            toast.show(getErrorMessage(leaveError), 'error');
+          }
+        })();
       },
-    ]);
+    });
   };
 
   const confirmDelete = () => {
-    Alert.alert(
-      'Hapus dompet?',
-      'Semua transaksi, anggaran, target, dan utang di dompet ini akan dihapus permanen.',
-      [
-        { text: 'Batal', style: 'cancel' },
-        {
-          text: 'Hapus permanen',
-          style: 'destructive',
-          onPress: () => {
-            void (async () => {
-              try {
-                await deleteWallet.mutateAsync(wallet.id);
-                toast.show('Dompet dihapus.', 'info');
-                goHome();
-              } catch (deleteError) {
-                toast.show(getErrorMessage(deleteError), 'error');
-              }
-            })();
-          },
-        },
-      ]
-    );
+    confirmAction({
+      title: 'Hapus dompet?',
+      message: 'Semua transaksi, anggaran, target, dan utang di dompet ini akan dihapus permanen.',
+      confirmLabel: 'Hapus permanen',
+      destructive: true,
+      onConfirm: () => {
+        void (async () => {
+          try {
+            await deleteWallet.mutateAsync(wallet.id);
+            toast.show('Dompet dihapus.', 'info');
+            goHome();
+          } catch (deleteError) {
+            toast.show(getErrorMessage(deleteError), 'error');
+          }
+        })();
+      },
+    });
   };
 
   return (

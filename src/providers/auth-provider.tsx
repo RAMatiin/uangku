@@ -9,6 +9,7 @@ import {
   type ReactNode,
 } from 'react';
 
+import { getWebAppUrl } from '@/lib/links';
 import { queryClient } from '@/lib/query-client';
 import { supabase } from '@/lib/supabase';
 import type { Profile } from '@/types';
@@ -133,6 +134,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         data: {
           full_name: fullName.trim(),
         },
+        emailRedirectTo: getWebAppUrl(),
       },
     });
     if (error) throw error;

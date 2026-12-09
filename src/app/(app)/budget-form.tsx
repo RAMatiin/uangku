@@ -1,6 +1,6 @@
 import { useLocalSearchParams } from 'expo-router';
 import { useState } from 'react';
-import { ActivityIndicator, Alert, Pressable, ScrollView, StyleSheet, View } from 'react-native';
+import { ActivityIndicator, Pressable, ScrollView, StyleSheet, View } from 'react-native';
 
 import { AmountInput } from '@/components/amount-input';
 import { Button } from '@/components/button';
@@ -15,6 +15,7 @@ import { useToast } from '@/components/toast';
 import { useDeleteBudget, useSaveBudget } from '@/hooks/mutations';
 import { useBudget, useBudgets, useCategories } from '@/hooks/queries';
 import { monthKey, parseISODate } from '@/lib/dates';
+import { confirmAction } from '@/lib/dialogs';
 import { getErrorMessage } from '@/lib/errors';
 import { goBackOrHome } from '@/lib/navigation';
 import { useWallet } from '@/providers/wallet-provider';
@@ -135,24 +136,23 @@ function BudgetForm({
 
   const confirmDelete = () => {
     if (!id) return;
-    Alert.alert('Hapus anggaran?', 'Anggaran kategori ini akan dihapus dari bulan tersebut.', [
-      { text: 'Batal', style: 'cancel' },
-      {
-        text: 'Hapus',
-        style: 'destructive',
-        onPress: () => {
-          void (async () => {
-            try {
-              await deleteBudget.mutateAsync({ id, walletId });
-              toast.show('Anggaran dihapus.', 'info');
-              goBackOrHome();
-            } catch (deleteError) {
-              setError(getErrorMessage(deleteError));
-            }
-          })();
-        },
+    confirmAction({
+      title: 'Hapus anggaran?',
+      message: 'Anggaran kategori ini akan dihapus dari bulan tersebut.',
+      confirmLabel: 'Hapus',
+      destructive: true,
+      onConfirm: () => {
+        void (async () => {
+          try {
+            await deleteBudget.mutateAsync({ id, walletId });
+            toast.show('Anggaran dihapus.', 'info');
+            goBackOrHome();
+          } catch (deleteError) {
+            setError(getErrorMessage(deleteError));
+          }
+        })();
       },
-    ]);
+    });
   };
 
   return (
