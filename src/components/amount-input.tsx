@@ -1,3 +1,4 @@
+import { useWindowDimensions } from 'react-native';
 import { StyleSheet, TextInput, View, type StyleProp, type ViewStyle } from 'react-native';
 
 import { Text } from '@/components/text';
@@ -19,6 +20,9 @@ export function AmountInput({
   error,
   containerStyle,
 }: AmountInputProps) {
+  const { width } = useWindowDimensions();
+  const amountFontSize = width < 360 ? 24 : width < 400 ? 27 : 30;
+
   return (
     <View style={containerStyle}>
       <View style={[styles.field, error ? styles.fieldError : null]}>
@@ -37,9 +41,7 @@ export function AmountInput({
           selectionColor={colors.primary}
           autoFocus={autoFocus}
           maxLength={17}
-          adjustsFontSizeToFit
-          minimumFontScale={0.72}
-          style={styles.input}
+          style={[styles.input, { fontSize: amountFontSize }]}
         />
       </View>
       {error ? (
@@ -74,7 +76,6 @@ const styles = StyleSheet.create({
     minHeight: 52,
     paddingVertical: 0,
     fontFamily: fonts.extrabold,
-    fontSize: 30,
     letterSpacing: -0.8,
     color: colors.ink,
   },
