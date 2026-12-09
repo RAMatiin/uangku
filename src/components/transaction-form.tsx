@@ -65,6 +65,7 @@ export function TransactionForm({ walletId, transaction, onDone }: TransactionFo
 
   const handleDateChange = (event: DateTimePickerEvent, date?: Date) => {
     if (Platform.OS === 'android') setDatePickerOpen(false);
+    if (Platform.OS === 'web') setDatePickerOpen(false);
     if (event.type === 'set' && date) setOccurredOn(toISODate(date));
   };
 
@@ -144,6 +145,7 @@ export function TransactionForm({ walletId, transaction, onDone }: TransactionFo
           </Text>
         </View>
       ) : null}
+
       <View style={styles.typeToggle}>
         <Pressable
           accessibilityRole="button"
@@ -287,19 +289,28 @@ export function TransactionForm({ walletId, transaction, onDone }: TransactionFo
               Kemarin
             </Text>
           </Pressable>
-          {Platform.OS === 'web' ? null : (
-            <Pressable
-              accessibilityRole="button"
-              onPress={() => setDatePickerOpen((value) => !value)}
-              style={[styles.dateChip, styles.dateChipWide]}>
-              <Icon name="calendar-outline" size={14} color={colors.primaryDark} />
-              <Text variant="captionMedium" color={colors.primaryDark}>
-                {fullDateLabel(occurredOn)}
-              </Text>
-            </Pressable>
-          )}
+          <Pressable
+            accessibilityRole="button"
+            onPress={() => setDatePickerOpen((value) => !value)}
+            style={[
+              styles.dateChip,
+              styles.dateChipWide,
+              datePickerOpen && styles.dateChipActive,
+            ]}>
+            <Icon
+              name="calendar-outline"
+              size={14}
+              color={datePickerOpen ? colors.white : colors.primaryDark}
+            />
+            <Text
+              variant="captionMedium"
+              numberOfLines={1}
+              color={datePickerOpen ? colors.white : colors.primaryDark}>
+              {fullDateLabel(occurredOn)}
+            </Text>
+          </Pressable>
         </View>
-        {datePickerOpen || Platform.OS === 'web' ? (
+        {datePickerOpen ? (
           <View style={styles.datePicker}>
             <DateTimePicker
               value={parseISODate(occurredOn)}
@@ -466,6 +477,8 @@ const styles = StyleSheet.create({
   dateChipWide: {
     flexDirection: 'row',
     gap: 6,
+    maxWidth: '100%',
+    flexShrink: 1,
     borderColor: withAlpha(colors.primary, 0.25),
     backgroundColor: colors.primarySoft,
   },
