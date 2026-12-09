@@ -34,6 +34,20 @@ jobs:
       - name: Checkout
         uses: actions/checkout@v4
 
+      - name: Verify Supabase environment
+        shell: bash
+        run: |
+          set -euo pipefail
+          if [ -z "${EXPO_PUBLIC_SUPABASE_URL:-}" ]; then
+            echo "::error title=Secret belum diisi::EXPO_PUBLIC_SUPABASE_URL belum ada di Settings → Secrets and variables → Actions."
+            exit 1
+          fi
+          if [ -z "${EXPO_PUBLIC_SUPABASE_PUBLISHABLE_KEY:-}" ] && [ -z "${EXPO_PUBLIC_SUPABASE_ANON_KEY:-}" ]; then
+            echo "::error title=Secret belum diisi::Isi EXPO_PUBLIC_SUPABASE_PUBLISHABLE_KEY (atau EXPO_PUBLIC_SUPABASE_ANON_KEY) di repository secrets."
+            exit 1
+          fi
+          echo "Supabase environment tersedia."
+
       - name: Set up Node.js
         uses: actions/setup-node@v4
         with:
